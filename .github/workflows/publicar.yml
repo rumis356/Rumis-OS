@@ -1,0 +1,26 @@
+name: Publicar ISO en el lanzamiento
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Ejecucion que genero la ISO
+        required: true
+      tag:
+        description: Etiqueta del lanzamiento
+        default: "1.0"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Adjuntar la ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n rumisOS-iso
+          sha256sum -c *.sha256
+          gh release upload "$TAG" *.iso *.sha256 -R "$GITHUB_REPOSITORY" --clobber

@@ -310,7 +310,7 @@ desmontar
 
 cp "$(ls -v "$RAIZ"/boot/vmlinuz-* | tail -1)" "$ISO/casper/vmlinuz"
 cp "$(ls -v "$RAIZ"/boot/initrd.img-* | tail -1)" "$ISO/casper/initrd"
-mksquashfs "$RAIZ" "$ISO/casper/filesystem.squashfs" -comp zstd -noappend
+mksquashfs "$RAIZ" "$ISO/casper/filesystem.squashfs" -comp xz -Xbcj x86 -b 1M -noappend
 du -sx --block-size=1 "$RAIZ" | cut -f1 > "$ISO/casper/filesystem.size"
 echo "$NOMBRE $VERSION - amd64" > "$ISO/.disk/info"
 touch "$ISO/rumisos"

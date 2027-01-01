@@ -17,6 +17,22 @@ jobs:
       - name: Construir la ISO
         run: sudo bash construir-rumisos.sh
 
+      - name: Probar el arranque (BIOS y UEFI)
+        run: |
+          sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat
+          sudo chmod 666 /dev/kvm
+          iso=$(ls rumisOS-*.iso); stat -c 'TAMANO %s' "$iso"
+          for modo in bios uefi; do
+            fw=""; [ $modo = uefi ] && fw="-bios /usr/share/ovmf/OVMF.fd"
+            qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $fw -cdrom "$iso" -boot d \
+              -vga std -display none -monitor unix:/tmp/mon-$modo.sock,server,nowait -daemonize -pidfile /tmp/$modo.pid
+            sleep 200
+            echo "screendump /tmp/$modo.ppm" | socat - unix-connect:/tmp/mon-$modo.sock >/dev/null; sleep 3
+            kill $(cat /tmp/$modo.pid); sleep 3
+            convert /tmp/$modo.ppm -resize 640x -quality 60 /tmp/$modo.jpg
+            echo "INICIO-$modo"; base64 -w 200 /tmp/$modo.jpg; echo "FIN-$modo"
+          done
+
       - name: Guardar la ISO
         uses: actions/upload-artifact@v6
         with:
